@@ -43,14 +43,14 @@ function New-LabelParagraph([string]$Label, [string]$Text) {
 
 # 티켓을 지정한 상태 분류(done: 완료, new: 할 일)로 옮긴다. 실패해도 나머지 작업은 계속한다.
 function Move-Ticket([string]$Ticket, [string]$Category, [string[]]$Names) {
-    if ($DryRun) { Write-Host "DRY RUN: move $Ticket to $($Names[0])"; return }
+    if ($DryRun) { Write-Host "DRY RUN: move $Ticket to $Category"; return }
     try {
         $url = "$JiraUrl/rest/api/3/issue/$Ticket/transitions"
         $found = @((Invoke-Json GET $url $jiraAuth).transitions | Where-Object { $_.to.statusCategory.key -eq $Category })
         if ($found.Count -eq 0) { throw "no transition to a '$Category' status" }
         $pick = @($found | Where-Object { $_.to.name -in $Names }) + $found | Select-Object -First 1
         Invoke-Json POST $url $jiraAuth @{ transition = @{ id = $pick.id } } | Out-Null
-        Write-Host "Moved $Ticket to $($pick.to.name)"
+        Write-Host "Moved $Ticket to $Category"
     }
     catch { Write-Host "ERROR: could not move ${Ticket}: $($_.Exception.Message)"; $script:exitCode = 1 }
 }
@@ -192,7 +192,7 @@ try {
             labels = @('sonarqube', "sonar-$($issue.key)")
             description = @{ type = 'doc'; version = 1; content = $content }
         } }
-        Write-Host "Created $($created.key): $file$at"
+        Write-Host "Created $($created.key): $file $($issue.line)"
     }
     exit $exitCode
 }
